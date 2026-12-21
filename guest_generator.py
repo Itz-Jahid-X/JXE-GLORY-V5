@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-JXE BR RANK GLORY — Non-Active & Fast Guest Account Generator
-Integrated from Guest Generator reference for JXE Web System.
-Default: 4 accounts, JXE prefix, Non-Active mode.
+XAMA BR RANK GLORY — Non-Active & Fast Guest Account Generator
+Integrated from Guest Generator reference for the XAMA Web System.
+Default: 4 accounts, XAMA name prefix, Non-Active mode.
 """
 
 import hmac
@@ -69,9 +69,9 @@ class Config:
         "US": "es", "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "es"
     }
 
-    BRAND = "JXE"
-    PASSWORD_PREFIX = "JXE"
-    NICK_PREFIX = "JXE"
+    BRAND = "XAMA"
+    PASSWORD_PREFIX = "XAMA"
+    NICK_PREFIX = "XAMA"
 
 
 def canonical_region(region: str) -> str:
@@ -321,8 +321,8 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
             pass
 
 
-def generate_random_name(prefix: str = "JXE") -> str:
-    clean_pfx = (prefix or "JXE").strip().rstrip("_")
+def generate_random_name(prefix: str = "XAMA") -> str:
+    clean_pfx = (prefix or "XAMA").strip().rstrip("_")
     chars = string.ascii_uppercase + string.digits
     suffix = "".join(random.choices(chars, k=5))
     return f"{clean_pfx}_{suffix}"
@@ -609,13 +609,13 @@ class GarenaClient:
             time.sleep(0.3 * (att + 1))
         return None
 
-    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "JXE") -> Optional[str]:
+    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "XAMA") -> Optional[str]:
         base = login_url.rstrip("/")
         url = f"{base}/MajorRegister"
         host_hdr = base.replace("https://", "").replace("http://", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
         field14 = bytes(ord(c) ^ KEYSTREAM[i % 32] for i, c in enumerate(open_id))
-        tag = (prefix or "JXE").strip().rstrip("_")
-        candidates = [name, f"{tag}{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}", f"FF_{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}"]
+        tag = (prefix or "XAMA").strip().rstrip("_")
+        candidates = [name, generate_random_name(tag), generate_random_name(tag)]
         for cand in candidates:
             fields = {
                 1: cand,
@@ -724,8 +724,10 @@ class GarenaClient:
                     _HTTP_REL_OVERRIDE[host_hdr] = rver
                     return True
                 if r.status_code not in (401, 500):
+                    self.last_error = f"ChooseRegion HTTP {r.status_code}: {r.text[:100]}"
                     return False
-            except Exception:
+            except Exception as e:
+                self.last_error = f"ChooseRegion err: {e}"
                 return False
         return False
 
@@ -808,7 +810,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "JXE",
+        prefix: str = "XAMA",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -913,8 +915,36 @@ class AccountGenerator:
                 if not jwt_token:
                     continue
 
-                # Region selection if server_url not yet returned
-                if not server_url_raw:
+                # Taiwan needs an explicit region selection even when MajorLogin returns a server URL.
+                if eff_region == "TW":
+                    if not api.choose_region(eff_region, jwt_token, login_url, eff_rel):
+                        if callback:
+                            callback("[WARN] Garena did not accept the Taiwan region selection.")
+                        continue
+
+                    region_login = None
+                    for _login_att2 in range(3):
+                        mp2, lp2 = build_login_and_data_payloads(
+                            access_token, open_id, platform, eff_gv, lang, eff_region, client_ip, device_id=device_id, device_profile=dev_prof, client_version_code=eff_cvc
+                        )
+                        res_json2 = api.major_login(mp2, login_url, eff_rel)
+                        if res_json2 and _gd(res_json2, 10):
+                            region_login = res_json2
+                            login_payload = lp2
+                            break
+                        time.sleep(0.01)
+
+                    if not region_login:
+                        if callback:
+                            detail = f": {api.last_error}" if api.last_error else ""
+                            callback(f"[WARN] Taiwan login did not return a region server{detail}.")
+                        continue
+
+                    res_json = region_login
+                    jwt_token = _gd(res_json, 8) or jwt_token
+                    server_url_raw = _gd(res_json, 10)
+                    account_id = _gd(res_json, 1) or account_id
+                elif not server_url_raw:
                     api.choose_region(eff_region, jwt_token, login_url, eff_rel)
                     for _login_att2 in range(3):
                         mp2, lp2 = build_login_and_data_payloads(
@@ -1084,12 +1114,12 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "JXE",
+        prefix: str = "XAMA",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
         """
-        Generate multiple accounts concurrently (Default: 4 accounts, JXE prefix, Active mode).
+        Generate multiple accounts concurrently (Default: 4 accounts, XAMA name prefix, Active mode).
         """
         results: List[Dict[str, Any]] = []
         cb_lock = threading.Lock()
@@ -1100,7 +1130,7 @@ class AccountGenerator:
                     callback(msg)
 
         mode_label = "Active" if active_mode else "Non-Active"
-        _emit(f"Initializing JXE {mode_label} Guest Generation ({count} accounts, Region: {region})...")
+        _emit(f"Initializing XAMA {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int) -> Optional[Dict[str, Any]]:
             _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
@@ -1126,17 +1156,17 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        _emit(f"Generated {len(results)}/{count} JXE accounts successfully.")
+        _emit(f"Generated {len(results)}/{count} XAMA accounts successfully.")
         return results
 
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("  JXE BR RANK GLORY — GUEST ACCOUNT GENERATOR")
+    print("  XAMA BR RANK GLORY — GUEST ACCOUNT GENERATOR")
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="JXE", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="XAMA", callback=_print_cb)
     print(f"\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
