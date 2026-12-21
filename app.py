@@ -2190,7 +2190,7 @@ async def account_loop_guest(uid: str, password: str, region_override: Optional[
 
 
 # ==================== FOUR-ACCOUNT SQUAD CREATION ====================
-async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "JXE", owner_username: Optional[str] = None):
+async def create_four_accounts(region: str, clan_id: str, count: int = 4, password_prefix: str = "XAMA", owner_username: Optional[str] = None):
     bot_state.creating = True
     bot_state.create_progress = []
     bot_state.create_meta = {
@@ -2221,7 +2221,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         bot_state.log(s, "info")
 
     try:
-        _prog(f"[JXE GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
+        _prog(f"[XAMA GENERATOR] Initializing Active Guest Generation ({count} bots, Region: {region})...")
         bot_state.create_meta["step"] = 2
         bot_state.create_meta["stage_text"] = f"Generating accounts · 0 of {count}"
         loop = asyncio.get_running_loop()
@@ -2294,7 +2294,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 "uid": uid_s,
                 "password": str(a["password"]),
                 "account_id": str(a.get("account_id") or uid_s),
-                "nickname": str(a.get("name") or a.get("nickname") or f"JXE_{uid_s[-4:]}"),
+                "nickname": str(a.get("name") or a.get("nickname") or f"XAMA_{uid_s[-4:]}"),
                 "region": region,
                 "level": int(a.get("level", 2) or 2),
                 "exp": int(a.get("exp", 48) or 48),
@@ -2327,7 +2327,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             acc_id_s = str(a.get("account_id") or uid_s)
             bot_state.register_account(
                 uid=acc_id_s,
-                nickname=str(a.get("name") or a.get("nickname") or f"JXE_{uid_s[-4:]}"),
+                nickname=str(a.get("name") or a.get("nickname") or f"XAMA_{uid_s[-4:]}"),
                 region=region,
                 level=int(a.get("level", 2) or 2),
                 exp=int(a.get("exp", 48) or 48),
@@ -2347,7 +2347,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             _prog(f"   [OK] Bot worker {i+1}/{len(accounts)} active (UID: {a['uid']})")
 
         bot_state.create_meta["stage_text"] = f"Group ready · {len(accounts)}/{count} bots live!"
-        _prog(f"[READY] All {len(accounts)} JXE BR Rank Glory bots active & matchmaking!")
+        _prog(f"[READY] All {len(accounts)} XAMA bots active & matchmaking!")
         return accounts
 
     except Exception as e:
@@ -2559,8 +2559,8 @@ async def api_create_team(request):
         count = max(1, min(4, int(body.get("count", 4))))
         if bot_state.creating:
             return aiohttp.web.json_response({"ok": False, "error": "Creation already in progress"})
-        asyncio.create_task(create_four_accounts(region, clan_id, count, "JXE"))
-        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} JXE bots for {region}..."})
+        asyncio.create_task(create_four_accounts(region, clan_id, count, "XAMA"))
+        return aiohttp.web.json_response({"ok": True, "msg": f"Creating {count} XAMA bots for {region}..."})
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
@@ -2793,7 +2793,7 @@ async def api_start_guild(request):
         "at": time.time()
     })
     save_users(users)
-    asyncio.create_task(create_four_accounts(region, guild_id, count, "JXE", owner_username=s["username"]))
+    asyncio.create_task(create_four_accounts(region, guild_id, count, "XAMA", owner_username=s["username"]))
     return aiohttp.web.json_response({"ok": True, "credits_left": u["credits"]})
 
 
