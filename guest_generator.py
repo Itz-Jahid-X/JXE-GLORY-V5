@@ -65,7 +65,7 @@ class Config:
 
     REGION_LANG = {
         "BD": "bn", "IND": "hi", "PK": "ur", "SG": "en", "ID": "id",
-        "ME": "ar", "CIS": "ru", "TH": "th", "EU": "de", "EUROPE": "de",
+        "ME": "ar", "CIS": "ru", "TH": "th", "TW": "zh", "EU": "de", "EUROPE": "de",
         "US": "es", "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "es"
     }
 
